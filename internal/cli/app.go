@@ -17,13 +17,15 @@ var appColumns = []output.Column{
 	output.Col("тип", "app_type"),
 	output.Col("статус", "status"),
 	output.Col("деплой", "deploy_state"),
-	output.Col("реплик", "replica_count"),
+	output.Col("задано реплик", "replica_count"),
 	output.Col("репозиторий", "repo_full_name"),
 	output.Col("ветка", "branch"),
 	output.WideCol("проект", "project_id"),
 	output.WideCol("id", "id"),
 	output.WideCol("автодеплой", "auto_deploy"),
-	output.WideCol("образ", "docker_image"),
+	output.WideCol("заданный образ", "docker_image"),
+	output.WideCol("образ сборки", "running_docker_image"),
+	output.WideCol("digest сборки", "running_docker_image_digest"),
 	output.WideCol("ошибка источника", "source_error"),
 }
 
@@ -160,6 +162,7 @@ func appGetCommand(env *Env) *cobra.Command {
 	return &cobra.Command{
 		Use:         "get <приложение>",
 		Short:       "Одно приложение",
+		Long:        "Показать приложение. Для backend значение 0 в числе заданных реплик означает запуск по запросу. Число работающих экземпляров может отличаться. Флаг -o wide показывает заданный образ и образ обслуживающей сборки.",
 		Annotations: ops("apps_get_app"),
 		Args:        cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -261,7 +264,7 @@ func appCreateCommand(env *Env) *cobra.Command {
 	f.StringVar(&nodejs, "nodejs-version", "", "версия Node.js")
 	f.StringVar(&cluster, "cluster", "", "id региона")
 	f.StringVar(&vpc, "vpc", "", "id приватной сети")
-	f.IntVar(&replicas, "replicas", 0, "число реплик")
+	f.IntVar(&replicas, "replicas", 0, "заданное число реплик (0 — запуск по запросу)")
 	f.IntVar(&vcpu, "vcpu", 0, "vCPU на реплику")
 	f.IntVar(&memory, "memory", 0, "память на реплику, МБ")
 	f.BoolVar(&autoDeploy, "auto-deploy", false, "катить при пуше в ветку")
@@ -321,7 +324,7 @@ func appUpdateCommand(env *Env) *cobra.Command {
 	f.StringVar(&vpc, "vpc", "", "id приватной сети")
 	f.StringVar(&image, "image", "", "новый Docker-образ (только у приложений из образа)")
 	f.StringVar(&branch, "branch", "", "ветка Git для следующих сборок и автодеплоя")
-	f.IntVar(&replicas, "replicas", 0, "число реплик")
+	f.IntVar(&replicas, "replicas", 0, "заданное число реплик (0 — запуск по запросу)")
 	f.IntVar(&vcpu, "vcpu", 0, "vCPU на реплику")
 	f.IntVar(&memory, "memory", 0, "память на реплику, МБ")
 	return cmd
