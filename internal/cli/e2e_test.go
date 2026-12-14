@@ -103,6 +103,9 @@ func (f *fakeAPI) handler() http.Handler {
 			f.lastBody = body
 			writeJSON(w, map[string]any{"id": "db-000", "name": "main",
 				"project_id": "11111111-1111-1111-1111-111111111111", "status": "resizing"})
+		case strings.HasSuffix(r.URL.Path, "/pg-clusters/db-000/access") && r.Method == http.MethodPost:
+			json.NewDecoder(r.Body).Decode(&f.lastBody)
+			writeJSON(w, map[string]any{"operation_id": "access-1"})
 		case strings.HasSuffix(r.URL.Path, "/pg-clusters/db-000/read-replicas") && r.Method == http.MethodPut:
 			var body map[string]any
 			json.NewDecoder(r.Body).Decode(&body)
@@ -604,5 +607,19 @@ func TestE2EVmSubscriptionPreservesFalseAndCalendarPeriod(t *testing.T) {
 	}
 	if _, _, err := run(t, srv, "vm", "subscription", "update", "web-0", "--period-type", "30d"); err == nil {
 		t.Fatal("invalid period accepted")
+	}
+}
+
+func TestPostgresAccessCommands(t *testing.T) {
+	api := &fakeAPI{t: t}
+	srv := httptest.NewServer(api.handler())
+	defer srv.Close()
+	out, _, err := run(t, srv, "pg", "access", "create-database", "main", "reports", "analyst", "-o", "json")
+	if err != nil || !strings.Contains(out, "access-1") || api.lastBody["owner"] != "analyst" || api.lastBody["action"] != "create_database" || api.lastBody["name"] != "reports" {
+		t.Fatal(err, out, api.lastBody)
+	}
+	_, _, err = run(t, srv, "pg", "access", "drop-database", "main", "reports")
+	if err == nil || api.lastBody["action"] == "drop_database" {
+		t.Fatal("unconfirmed deletion")
 	}
 }

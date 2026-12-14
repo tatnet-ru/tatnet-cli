@@ -525,3 +525,18 @@ until replacement is complete. A successful write returns intent; inspect
 `parameters_applied` before treating it as active. The SDK's supported JSON-body
 overload carries this optional field without requiring an SDK release; the
 embedded contract stays synchronized with the pinned SDK version.
+### Управление PostgreSQL
+
+```sh
+tatnet pg access list main
+tatnet pg access create-user main analyst
+tatnet pg access create-database main reports app
+tatnet pg access read-only main analyst reports
+```
+
+Дождитесь статуса applied в `tatnet pg access list main` после каждой команды.
+Пароль возвращается один раз. Для смены используйте `pg access reset-password`.
+Профили read-only, read-write и revoke меняют прямые права в public.
+Членство в ролях и права PUBLIC сохраняются. Смена владельца базы через
+change-owner не передаёт объекты. Удаление через drop-database и drop-user
+требует подтверждения.

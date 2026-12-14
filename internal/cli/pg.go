@@ -49,6 +49,7 @@ func newPGCommand(env *Env) *cobra.Command {
 		pgReadReplicasCommand(env),
 		pgAllowlistCommand(env),
 		pgResetPasswordCommand(env),
+		pgAccessCommand(env),
 		pgNodeCommand(env),
 		pgRegionsCommand(env),
 	)
@@ -592,7 +593,7 @@ func pgResetPasswordCommand(env *Env) *cobra.Command {
 		Use:   "reset-password <кластер> <роль>",
 		Short: "Сбросить пароль роли",
 		Long: "Новый пароль показывается один раз, в ответе. Старый перестаёт\n" +
-			"работать сразу — приложения с ним получат отказ.",
+			"работать после применения на сервере — приложения с ним получат отказ.",
 		Annotations: ops("postgres_reset_role_password"),
 		Args:        cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -600,7 +601,7 @@ func pgResetPasswordCommand(env *Env) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := confirm(cmd, yes, "Сбросить пароль роли %s? Старый перестанет работать немедленно.", args[1]); err != nil {
+			if err := confirm(cmd, yes, "Сбросить пароль роли %s? Старый перестанет работать после применения.", args[1]); err != nil {
 				return err
 			}
 			v, err := call(c.PostgresResetRolePasswordWithResponse(cmd.Context(), project, id, args[1]))
