@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 	"io"
+	"regexp"
 	"strings"
 )
 
@@ -21,6 +22,57 @@ func newSupabaseCommand(env *Env) *cobra.Command {
 	list.Flags().IntVar(&limit, "limit", 50, "размер страницы, до 200")
 	list.Flags().IntVar(&offset, "offset", 0, "смещение страницы")
 	group.AddCommand(list)
+	for _, spec := range []struct{ name, op, desc string }{
+		{"get", "get_project", "Состояние и публичный URL базы"},
+		{"publishable-keys", "get_publishable_keys", "Публичные ключи клиента"},
+		{"functions", "list_edge_functions", "Список Edge Functions"},
+		{"function", "get_edge_function", "Исходный код Edge Function"},
+		{"logs", "query_logs", "Сообщения PostgreSQL"},
+	} {
+		var minutes, size, start int
+		c := &cobra.Command{Use: spec.name + " <database-id>", Short: spec.desc, Args: cobra.ExactArgs(1), Annotations: ops("supabase_" + spec.op), RunE: func(cmd *cobra.Command, args []string) error {
+			id, err := uuid.Parse(args[0])
+			if err != nil {
+				return fmt.Errorf("укажите UUID базы")
+			}
+			path := "/supabase/" + id.String()
+			switch spec.name {
+			case "publishable-keys":
+				path += "/publishable-keys"
+			case "functions":
+				if size < 1 || size > 200 || start < 0 {
+					return fmt.Errorf("неверная страница")
+				}
+				path += fmt.Sprintf("/functions?limit=%d&offset=%d", size, start)
+			case "function":
+				if ok, _ := regexp.MatchString(`^[A-Za-z0-9_-]{1,128}$`, args[1]); !ok {
+					return fmt.Errorf("некорректное имя функции")
+				}
+				path += "/functions/" + args[1]
+			case "logs":
+				if size < 1 || size > 100 || minutes < 1 || minutes > 1440 {
+					return fmt.Errorf("проверьте --limit и --minutes")
+				}
+				data, _ := json.Marshal(map[string]int{"limit": size, "minutes": minutes})
+				return supabaseCall(cmd, env, "POST", path+"/logs", data)
+			}
+			return supabaseCall(cmd, env, "GET", path, nil)
+		}}
+		if spec.name == "function" {
+			c.Use += " <slug>"
+			c.Args = cobra.ExactArgs(2)
+		}
+		if spec.name == "logs" || spec.name == "functions" {
+			c.Flags().IntVar(&size, "limit", 50, "максимум записей")
+		}
+		if spec.name == "functions" {
+			c.Flags().IntVar(&start, "offset", 0, "смещение")
+		}
+		if spec.name == "logs" {
+			c.Flags().IntVar(&minutes, "minutes", 60, "период в минутах, до 1440")
+		}
+		group.AddCommand(c)
+	}
 	for _, write := range []bool{false, true} {
 		name, op, short := "query", "query_database", "Один SQL-запрос в режиме только чтения"
 		if write {
@@ -75,6 +127,9 @@ func supabaseCall(cmd *cobra.Command, env *Env, method, path string, body []byte
 	}
 	if status < 200 || status >= 300 {
 		return &APIError{Status: status, Detail: detailOf(raw), Body: raw}
+	}
+	if method != "POST" || strings.HasSuffix(path, "/logs") {
+		return printRaw(cmd, env, raw)
 	}
 	var result struct {
 		OK *bool `json:"ok"`

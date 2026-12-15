@@ -485,6 +485,11 @@ tatnet api /projects/PROJECT/volumes/VOLUME/detach -X POST -f app_id=APP
 
 ```sh
 tatnet supabase list
+tatnet supabase get <database-uuid>
+tatnet supabase publishable-keys <database-uuid>
+tatnet supabase functions <database-uuid>
+tatnet supabase function <database-uuid> <slug>
+tatnet supabase logs <database-uuid> --minutes 60 --limit 20
 tatnet supabase query <database-uuid> --sql 'SELECT 1' --max-rows 100
 tatnet supabase sql <database-uuid> --sql - --yes < migration.sql
 ```
