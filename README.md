@@ -485,10 +485,14 @@ tatnet api /projects/PROJECT/volumes/VOLUME/detach -X POST -f app_id=APP
 
 ```sh
 tatnet supabase list
+# Для публикации нужно supabase:deploy. Код получит секреты проекта.
+# --replace полностью заменяет исходники существующей функции.
 tatnet supabase get <database-uuid>
 tatnet supabase publishable-keys <database-uuid>
 tatnet supabase functions <database-uuid>
 tatnet supabase function <database-uuid> <slug>
+printf '%s' '{"index.ts":"Deno.serve(() => new Response(\"OK\"))"}' | tatnet supabase deploy-function <database-uuid> <slug> --yes
+tatnet supabase function-build <database-uuid> <slug> <build-uuid>
 tatnet supabase logs <database-uuid> --minutes 60 --limit 20
 tatnet supabase query <database-uuid> --sql 'SELECT 1' --max-rows 100
 tatnet supabase sql <database-uuid> --sql - --yes < migration.sql

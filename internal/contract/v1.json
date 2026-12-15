@@ -792,6 +792,61 @@
         "title": "DeleteAccepted",
         "type": "object"
       },
+      "EdgeBuild": {
+        "properties": {
+          "build_id": {
+            "format": "uuid",
+            "title": "Build Id",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "build_id",
+          "slug",
+          "status"
+        ],
+        "title": "EdgeBuild",
+        "type": "object"
+      },
+      "EdgeDeploy": {
+        "additionalProperties": false,
+        "properties": {
+          "entrypoint_path": {
+            "default": "index.ts",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Entrypoint Path",
+            "type": "string"
+          },
+          "files": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 64,
+            "minProperties": 1,
+            "title": "Files",
+            "type": "object"
+          },
+          "replace": {
+            "default": false,
+            "title": "Replace",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "title": "EdgeDeploy",
+        "type": "object"
+      },
       "EdgeFunction": {
         "properties": {
           "handler": {
@@ -29411,6 +29466,141 @@
           }
         ],
         "summary": "Get Edge Function",
+        "tags": [
+          "supabase"
+        ]
+      }
+    },
+    "/supabase/{database_id}/functions/{slug}/builds/{build_id}": {
+      "get": {
+        "operationId": "supabase_get_edge_build",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "database_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Database Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "build_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Build Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EdgeBuild"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "TatNetAPIKey": []
+          }
+        ],
+        "summary": "Get Edge Build",
+        "tags": [
+          "supabase"
+        ]
+      }
+    },
+    "/supabase/{database_id}/functions/{slug}/deploy": {
+      "post": {
+        "description": "Queue a build. New functions require JWTs. Replacements retain their JWT setting.",
+        "operationId": "supabase_deploy_edge_function",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "database_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Database Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EdgeDeploy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EdgeBuild"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "TatNetAPIKey": []
+          }
+        ],
+        "summary": "Deploy Edge Function",
         "tags": [
           "supabase"
         ]
