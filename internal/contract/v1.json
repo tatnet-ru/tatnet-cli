@@ -792,6 +792,104 @@
         "title": "DeleteAccepted",
         "type": "object"
       },
+      "EdgeFunction": {
+        "properties": {
+          "handler": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handler"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "runtime": {
+            "title": "Runtime",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "verify_jwt": {
+            "title": "Verify Jwt",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "verify_jwt",
+          "runtime",
+          "status",
+          "handler"
+        ],
+        "title": "EdgeFunction",
+        "type": "object"
+      },
+      "EdgeSource": {
+        "properties": {
+          "files": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Files",
+            "type": "object"
+          },
+          "handler": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handler"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "runtime": {
+            "title": "Runtime",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "verify_jwt": {
+            "title": "Verify Jwt",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "verify_jwt",
+          "runtime",
+          "status",
+          "handler",
+          "files"
+        ],
+        "title": "EdgeSource",
+        "type": "object"
+      },
       "FundsCheckResponse": {
         "description": "Решение биллинга «хватает ли денег на действие».\n\nПравило одно на платформу (``libs/credits/eligibility.py``): бонусы идут в\nоплату только после реального пополнения. Вызывающий НЕ пересчитывает —\nберёт ``ok``/``shortfall`` как есть.",
         "properties": {
@@ -3864,6 +3962,56 @@
         "title": "LoadBalancerResponse",
         "type": "object"
       },
+      "LogMessage": {
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Severity"
+          },
+          "timestamp": {
+            "title": "Timestamp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "timestamp",
+          "severity",
+          "message"
+        ],
+        "title": "LogMessage",
+        "type": "object"
+      },
+      "LogWindow": {
+        "properties": {
+          "limit": {
+            "default": 50,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "minutes": {
+            "default": 60,
+            "maximum": 1440.0,
+            "minimum": 1.0,
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "title": "LogWindow",
+        "type": "object"
+      },
       "MetricsResponse": {
         "properties": {
           "metric": {
@@ -4001,6 +4149,37 @@
           "count"
         ],
         "title": "Page[Database]",
+        "type": "object"
+      },
+      "Page_EdgeFunction_": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/EdgeFunction"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "data",
+          "limit",
+          "offset",
+          "count"
+        ],
+        "title": "Page[EdgeFunction]",
         "type": "object"
       },
       "Page_KafkaClusterResponse_": {
@@ -6322,6 +6501,56 @@
           "nodes"
         ],
         "title": "PgTopologyResponse",
+        "type": "object"
+      },
+      "Project": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "read_only": {
+            "title": "Read Only",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "read_only",
+          "url"
+        ],
+        "title": "Project",
+        "type": "object"
+      },
+      "PublishableKeys": {
+        "properties": {
+          "keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Keys",
+            "type": "array"
+          }
+        },
+        "required": [
+          "keys"
+        ],
+        "title": "PublishableKeys",
         "type": "object"
       },
       "RenameVPCRequest": {
@@ -29006,6 +29235,292 @@
           }
         ],
         "summary": "List accessible managed Supabase databases",
+        "tags": [
+          "supabase"
+        ]
+      }
+    },
+    "/supabase/{database_id}": {
+      "get": {
+        "operationId": "supabase_get_project",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "database_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Database Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "TatNetAPIKey": []
+          }
+        ],
+        "summary": "Get managed Supabase project and public API URL",
+        "tags": [
+          "supabase"
+        ]
+      }
+    },
+    "/supabase/{database_id}/functions": {
+      "get": {
+        "operationId": "supabase_list_edge_functions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "database_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Database Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_EdgeFunction_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "TatNetAPIKey": []
+          }
+        ],
+        "summary": "List Edge Functions",
+        "tags": [
+          "supabase"
+        ]
+      }
+    },
+    "/supabase/{database_id}/functions/{slug}": {
+      "get": {
+        "operationId": "supabase_get_edge_function",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "database_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Database Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EdgeSource"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "TatNetAPIKey": []
+          }
+        ],
+        "summary": "Get Edge Function",
+        "tags": [
+          "supabase"
+        ]
+      }
+    },
+    "/supabase/{database_id}/logs": {
+      "post": {
+        "operationId": "supabase_query_logs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "database_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Database Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogWindow"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LogMessage"
+                  },
+                  "title": "Response Supabase Query Logs",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "TatNetAPIKey": []
+          }
+        ],
+        "summary": "Query Logs",
+        "tags": [
+          "supabase"
+        ]
+      }
+    },
+    "/supabase/{database_id}/publishable-keys": {
+      "get": {
+        "operationId": "supabase_get_publishable_keys",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "database_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Database Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishableKeys"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "TatNetAPIKey": []
+          }
+        ],
+        "summary": "Get modern Supabase publishable client keys",
         "tags": [
           "supabase"
         ]

@@ -50,3 +50,37 @@ func TestSupabaseSQLRequiresExplicitConfirmationAndNeverRetries(t *testing.T) {
 		t.Fatal("SQL was retried", requests.Load())
 	}
 }
+
+func TestSupabaseInspection(t *testing.T) {
+	id := "1419b1ae-0aa4-436a-9769-c8fb13d9d770"
+	for _, tc := range []struct{ command, path string }{
+		{"get", ""}, {"publishable-keys", "/publishable-keys"}, {"functions", "/functions?limit=50&offset=0"}, {"function", "/functions/test"}, {"logs", "/logs"},
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if !strings.HasSuffix(r.URL.RequestURI(), "/supabase/"+id+tc.path) {
+				t.Error(r.URL)
+			}
+			if tc.command == "logs" {
+				var body map[string]int
+				if r.Method != "POST" || json.NewDecoder(r.Body).Decode(&body) != nil || body["minutes"] != 60 {
+					t.Error(body)
+				}
+				w.Write([]byte("[]"))
+			} else {
+				w.Write([]byte("{}"))
+			}
+		}))
+		root := NewRootCommand("test")
+		root.SetOut(&bytes.Buffer{})
+		args := []string{"--api-key", "tn_live_test", "--base-url", srv.URL, "supabase", tc.command, id}
+		if tc.command == "function" {
+			args = append(args, "test")
+		}
+		root.SetArgs(args)
+		err := root.Execute()
+		srv.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+}
