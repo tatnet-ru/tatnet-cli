@@ -22,6 +22,7 @@ func newSupabaseCommand(env *Env) *cobra.Command {
 	list.Flags().IntVar(&limit, "limit", 50, "размер страницы, до 200")
 	list.Flags().IntVar(&offset, "offset", 0, "смещение страницы")
 	group.AddCommand(list)
+	addEdgeCommands(group, env)
 	for _, spec := range []struct{ name, op, desc string }{
 		{"get", "get_project", "Состояние и публичный URL базы"},
 		{"publishable-keys", "get_publishable_keys", "Публичные ключи клиента"},
@@ -123,7 +124,7 @@ func newSupabaseCommand(env *Env) *cobra.Command {
 func supabaseCall(cmd *cobra.Command, env *Env, method, path string, body []byte) error {
 	status, _, raw, err := env.rawRequest(cmd, method, path, body, nil)
 	if err != nil {
-		return fmt.Errorf("%w; SQL не повторяйте автоматически: результат может быть неизвестен", err)
+		return fmt.Errorf("%w; результат операции может быть неизвестен, не повторяйте запись автоматически", err)
 	}
 	if status < 200 || status >= 300 {
 		return &APIError{Status: status, Detail: detailOf(raw), Body: raw}
@@ -144,4 +145,60 @@ func supabaseCall(cmd *cobra.Command, env *Env, method, path string, body []byte
 		return fmt.Errorf("SQL завершился ошибкой; подробности в ответе")
 	}
 	return nil
+}
+
+func addEdgeCommands(group *cobra.Command, env *Env) {
+	path := func(args []string) (string, error) {
+		id, err := uuid.Parse(args[0])
+		if err != nil {
+			return "", fmt.Errorf("укажите UUID базы")
+		}
+		if ok, _ := regexp.MatchString(`^[a-zA-Z0-9_-]{1,64}$`, args[1]); !ok {
+			return "", fmt.Errorf("некорректное имя функции")
+		}
+		return "/supabase/" + id.String() + "/functions/" + args[1], nil
+	}
+	var yes, replace bool
+	var entry string
+	deploy := &cobra.Command{Use: "deploy-function <database-id> <slug>", Short: "Опубликовать Edge Function из JSON-объекта файлов в stdin", Args: cobra.ExactArgs(2), Annotations: ops("supabase_deploy_edge_function"), RunE: func(cmd *cobra.Command, args []string) error {
+		base, err := path(args)
+		if err != nil {
+			return err
+		}
+		raw, err := io.ReadAll(io.LimitReader(cmd.InOrStdin(), 4<<20))
+		if err != nil {
+			return err
+		}
+		var files map[string]string
+		if len(raw) >= 4<<20 || json.Unmarshal(raw, &files) != nil || len(files) > 64 {
+			return fmt.Errorf("передайте JSON-объект из 1–64 файлов через stdin")
+		}
+		if _, ok := files[entry]; !ok {
+			return fmt.Errorf("нет файла %s", entry)
+		}
+		action := "Создать"
+		if replace {
+			action = "Полностью заменить"
+		}
+		if err := confirm(cmd, yes, "%s функцию %s в базе %s? Код получит доступ к секретам и служебному ключу проекта.", action, args[1], args[0]); err != nil {
+			return err
+		}
+		body, _ := json.Marshal(map[string]any{"entrypoint_path": entry, "files": files, "replace": replace})
+		return supabaseCall(cmd, env, "POST", base+"/deploy", body)
+	}}
+	deploy.Flags().StringVar(&entry, "entrypoint", "index.ts", "путь к основному файлу")
+	deploy.Flags().BoolVar(&replace, "replace", false, "заменить все файлы существующей функции")
+	addYes(deploy, &yes)
+	status := &cobra.Command{Use: "function-build <database-id> <slug> <build-id>", Short: "Статус сборки Edge Function", Args: cobra.ExactArgs(3), Annotations: ops("supabase_get_edge_build"), RunE: func(cmd *cobra.Command, args []string) error {
+		base, err := path(args)
+		if err != nil {
+			return err
+		}
+		id, err := uuid.Parse(args[2])
+		if err != nil {
+			return fmt.Errorf("укажите UUID сборки")
+		}
+		return supabaseCall(cmd, env, "GET", base+"/builds/"+id.String(), nil)
+	}}
+	group.AddCommand(deploy, status)
 }

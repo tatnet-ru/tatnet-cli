@@ -84,3 +84,41 @@ func TestSupabaseInspection(t *testing.T) {
 		}
 	}
 }
+
+func TestSupabaseEdgeBuild(t *testing.T) {
+	id := "1419b1ae-0aa4-436a-9769-c8fb13d9d770"
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		if r.Method == "POST" {
+			var body map[string]any
+			if !strings.HasSuffix(r.URL.Path, "/functions/demo/deploy") || json.NewDecoder(r.Body).Decode(&body) != nil || body["replace"] != true || body["entrypoint_path"] != "index.ts" {
+				t.Error(body)
+			}
+		} else if !strings.HasSuffix(r.URL.Path, "/functions/demo/builds/"+id) {
+			t.Error(r.URL)
+		}
+		w.Write([]byte(`{"status":"queued"}`))
+	}))
+	defer srv.Close()
+	run := func(args ...string) error {
+		root := NewRootCommand("test")
+		root.SetIn(strings.NewReader(`{"index.ts":"ok"}`))
+		root.SetOut(&bytes.Buffer{})
+		root.SetErr(&bytes.Buffer{})
+		root.SetArgs(append([]string{"--api-key", "tn_live_test", "--base-url", srv.URL, "supabase"}, args...))
+		return root.Execute()
+	}
+	if run("deploy-function", id, "demo") == nil || calls.Load() != 0 {
+		t.Fatal("unconfirmed deployment")
+	}
+	if err := run("deploy-function", id, "demo", "--replace", "--yes"); err != nil {
+		t.Fatal(err)
+	}
+	if err := run("function-build", id, "demo", id); err != nil {
+		t.Fatal(err)
+	}
+	if calls.Load() != 2 {
+		t.Fatal(calls.Load())
+	}
+}
