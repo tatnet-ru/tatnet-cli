@@ -47,7 +47,7 @@ func newPGCommand(env *Env) *cobra.Command {
 		pgPlanCommand(env),
 		pgTopologyCommand(env),
 		pgReadReplicasCommand(env),
-		pgAllowlistCommand(env),
+		pgAllowlistCommand(env), pgAppsAccessCommand(env),
 		pgResetPasswordCommand(env),
 		pgAccessCommand(env),
 		pgNodeCommand(env),
@@ -134,6 +134,7 @@ func pgGetCommand(env *Env) *cobra.Command {
 				output.Col("read-порт", "read_port"),
 				output.Col("реплик чтения", "read_replica_count"),
 				output.Col("реплики в работе", "read_replicas_pending"),
+				output.Col("доступ Apps", "apps_access"),
 				output.Col("список ip", "ip_allowlist"),
 				output.Col("параметры применены", "parameters_applied"),
 				output.Col("нужен перезапуск", "pending_restart"),
@@ -164,6 +165,7 @@ func pgCreateCommand(env *Env) *cobra.Command {
 	var (
 		name, plan, version, topology  string
 		cluster, vpc, database, dbUser string
+		appsAccess                     bool
 		allowlist                      []string
 		readReplicas                   int
 	)
@@ -188,6 +190,7 @@ func pgCreateCommand(env *Env) *cobra.Command {
 				PgVersion:        optStr(cmd, "version", version),
 				Topology:         optStr(cmd, "topology", topology),
 				ClusterId:        optStr(cmd, "region", cluster),
+				AppsAccess:       optBool(cmd, "apps-access", appsAccess),
 				VpcId:            optStr(cmd, "vpc", vpc),
 				Database:         optStr(cmd, "database", database),
 				DbUser:           optStr(cmd, "db-user", dbUser),
@@ -209,6 +212,7 @@ func pgCreateCommand(env *Env) *cobra.Command {
 	f.StringVar(&version, "version", "", "мажорная версия PostgreSQL")
 	f.StringVar(&topology, "topology", "", "топология: single или ha")
 	f.StringVar(&cluster, "region", "", "id региона")
+	f.BoolVar(&appsAccess, "apps-access", false, "разрешить приложения и задачи из той же VPC")
 	f.StringVar(&vpc, "vpc", "", "id приватной сети (кластер получит адрес в ней)")
 	f.IntVar(&readReplicas, "read-replicas", 0, "число выделенных асинхронных реплик чтения (0–5)")
 	f.StringVar(&database, "database", "", "имя базы")
@@ -560,6 +564,27 @@ func pgTopologyCommand(env *Env) *cobra.Command {
 				return err
 			}
 			return env.Printer.Object(v, pgColumns)
+		},
+	}
+}
+
+func pgAppsAccessCommand(env *Env) *cobra.Command {
+	return &cobra.Command{
+		Use: "apps-access <кластер> <on|off>", Short: "Доступ приложений и задач из той же VPC",
+		Args: cobra.ExactArgs(2), Annotations: ops("postgres_update_apps_access"),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if args[1] != "on" && args[1] != "off" {
+				return fmt.Errorf("укажите on или off")
+			}
+			c, project, id, err := env.pgTarget(cmd.Context(), args[0])
+			if err != nil {
+				return err
+			}
+			v, err := call(c.PostgresUpdateAppsAccessWithResponse(cmd.Context(), project, id, tatnet.UpdatePgAppsAccessRequest{Enabled: args[1] == "on"}))
+			if err != nil {
+				return err
+			}
+			return env.Printer.Object(v, []output.Column{output.Col("имя", "name"), output.Col("доступ Apps", "apps_access")})
 		},
 	}
 }

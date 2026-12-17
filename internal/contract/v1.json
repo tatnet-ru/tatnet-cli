@@ -583,6 +583,12 @@
       },
       "CreatePgClusterRequest": {
         "properties": {
+          "apps_access": {
+            "default": false,
+            "description": "Allow Apps and jobs in this same VPC",
+            "title": "Apps Access",
+            "type": "boolean"
+          },
           "cluster_id": {
             "anyOf": [
               {
@@ -5125,6 +5131,11 @@
             "title": "Account Id",
             "type": "string"
           },
+          "apps_access": {
+            "default": false,
+            "title": "Apps Access",
+            "type": "boolean"
+          },
           "backups_enabled": {
             "default": false,
             "title": "Backups Enabled",
@@ -5453,6 +5464,11 @@
           "account_id": {
             "title": "Account Id",
             "type": "string"
+          },
+          "apps_access": {
+            "default": false,
+            "title": "Apps Access",
+            "type": "boolean"
           },
           "backups_enabled": {
             "default": false,
@@ -6994,6 +7010,20 @@
           "ip_allowlist"
         ],
         "title": "UpdatePgAllowlistRequest",
+        "type": "object"
+      },
+      "UpdatePgAppsAccessRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "UpdatePgAppsAccessRequest",
         "type": "object"
       },
       "UpdatePgParametersRequest": {
@@ -19631,6 +19661,63 @@
         ]
       }
     },
+    "/pg-clusters/{cluster_id}/apps-access": {
+      "put": {
+        "operationId": "postgres_update_apps_access_by_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cluster_id",
+            "required": true,
+            "schema": {
+              "title": "Cluster Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePgAppsAccessRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PgClusterDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "TatNetAPIKey": []
+          }
+        ],
+        "summary": "Allow or deny Apps and jobs in the same VPC",
+        "tags": [
+          "postgres"
+        ]
+      }
+    },
     "/pg-clusters/{cluster_id}/backups": {
       "get": {
         "description": "``pitr_window`` spans the oldest completed backup to the last archived\nWAL. Either bound being null means there is no window — restore is not\npossible yet, which is not the same as \"no backups\".",
@@ -26088,6 +26175,72 @@
           }
         ],
         "summary": "Replace the allowed IP list",
+        "tags": [
+          "postgres"
+        ]
+      }
+    },
+    "/projects/{project_id}/pg-clusters/{cluster_id}/apps-access": {
+      "put": {
+        "operationId": "postgres_update_apps_access",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "cluster_id",
+            "required": true,
+            "schema": {
+              "title": "Cluster Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePgAppsAccessRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PgClusterDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "TatNetAPIKey": []
+          }
+        ],
+        "summary": "Allow or deny Apps and jobs in the same VPC",
         "tags": [
           "postgres"
         ]
