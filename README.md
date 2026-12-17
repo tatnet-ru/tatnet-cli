@@ -549,3 +549,4 @@ tatnet pg access read-only main analyst reports
 Членство в ролях и права PUBLIC сохраняются. Смена владельца базы через
 change-owner не передаёт объекты. Удаление через drop-database и drop-user
 требует подтверждения.
+Use `tatnet pg apps-access NAME on` or `off` for Apps and jobs in the same VPC. Creation flag `--apps-access` defaults to false.

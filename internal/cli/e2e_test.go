@@ -103,6 +103,9 @@ func (f *fakeAPI) handler() http.Handler {
 			f.lastBody = body
 			writeJSON(w, map[string]any{"id": "db-000", "name": "main",
 				"project_id": "11111111-1111-1111-1111-111111111111", "status": "resizing"})
+		case strings.HasSuffix(r.URL.Path, "/pg-clusters/db-000/apps-access") && r.Method == http.MethodPut:
+			json.NewDecoder(r.Body).Decode(&f.lastBody)
+			writeJSON(w, map[string]any{"id": "db-000", "apps_access": f.lastBody["enabled"]})
 		case strings.HasSuffix(r.URL.Path, "/pg-clusters/db-000/access") && r.Method == http.MethodPost:
 			json.NewDecoder(r.Body).Decode(&f.lastBody)
 			writeJSON(w, map[string]any{"operation_id": "access-1"})
@@ -500,6 +503,17 @@ func TestE2EVMActionWithoutProject(t *testing.T) {
 	}
 	if !hasRequest(api.requests, "POST /projects/11111111-1111-1111-1111-111111111111/vms/vm-000/stop") {
 		t.Errorf("проект должен взяться из найденной ВМ: %v", api.requests)
+	}
+}
+
+func TestE2EPGAppsAccess(t *testing.T) {
+	api := &fakeAPI{t: t}
+	srv := httptest.NewServer(api.handler())
+	defer srv.Close()
+	for _, mode := range []string{"on", "off"} {
+		if _, _, err := run(t, srv, "pg", "apps-access", "main", mode); err != nil || api.lastBody["enabled"] != (mode == "on") {
+			t.Fatal(err, api.lastBody)
+		}
 	}
 }
 
